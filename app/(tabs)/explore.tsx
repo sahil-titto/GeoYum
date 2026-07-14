@@ -1,112 +1,185 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Image } from "expo-image";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import ParallaxScrollView from "@/components/parallax-scroll-view";
+import { ThemedText } from "@/components/themed-text";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterChip } from "@/components/ui/filter-chip";
+import { LoadingSkeletonGrid } from "@/components/ui/loading-skeleton";
+import { RecipeCard } from "@/components/ui/recipe-card";
+import { RecipeDetailModal } from "@/components/ui/recipe-detail-modal";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { SearchBar } from "@/components/ui/search-bar";
+import { Spacing } from "@/constants/theme";
+import { useAppTheme } from "@/contexts/theme-context";
+import { useFavorites } from "@/hooks/use-favorites";
+import { useRecipeDetail } from "@/hooks/use-recipe-detail";
+import { searchMeals, type MealSummary } from "@/services/meal-db";
 
-export default function TabTwoScreen() {
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+export default function AlphabeticRecipesScreen() {
+  const { colors } = useAppTheme();
+  const { toggleFavorite, isFavorite } = useFavorites();
+  const recipeDetail = useRecipeDetail();
+
+  const [selectedLetter, setSelectedLetter] = useState("A");
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState<MealSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    void loadRecipes("A");
+  }, []);
+
+  async function loadRecipes(letter: string) {
+    try {
+      setLoading(true);
+      setError("");
+      setSearch("");
+      setSelectedLetter(letter);
+      const meals = await searchMeals(letter);
+      setResults(meals);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load recipes.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSearch() {
+    if (!search.trim()) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+      setSelectedLetter("");
+      const meals = await searchMeals(search.trim());
+      setResults(meals);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Search failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
+    <>
+      <ParallaxScrollView
+        headerBackgroundColor={{ light: colors.accentMuted, dark: colors.surfaceElevated }}
+        headerImage={
+          <Image
+            source={{
+              uri: "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
+            }}
+            style={styles.heroImage}
+          />
+        }
+      >
+        <ScreenHeader title="A–Z Recipes" subtitle="Browse every dish alphabetically" />
+
+        <View style={styles.searchWrapper}>
+          <SearchBar
+            value={search}
+            onChangeText={setSearch}
+            onSubmit={handleSearch}
+            placeholder="Search any recipe"
+          />
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            Jump to a letter
+          </ThemedText>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.pillsRow}
+          >
+            {letters.map((letter) => (
+              <FilterChip
+                key={letter}
+                label={letter}
+                selected={selectedLetter === letter}
+                onPress={() => void loadRecipes(letter)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {selectedLetter ? `Starting with ${selectedLetter}` : "Search results"}
+          </ThemedText>
+          {error ? (
+            <ThemedText style={[styles.error, { color: colors.error }]}>
+              {error}
             </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+          ) : null}
+          {loading ? (
+            <LoadingSkeletonGrid />
+          ) : results.length > 0 ? (
+            <View style={styles.grid}>
+              {results.map((meal, index) => (
+                <RecipeCard
+                  key={meal.idMeal}
+                  meal={meal}
+                  index={index}
+                  isFavorite={isFavorite(meal.idMeal)}
+                  onToggleFavorite={() => toggleFavorite(meal)}
+                  onPress={() => void recipeDetail.open(meal.idMeal)}
+                />
+              ))}
+            </View>
+          ) : (
+            <EmptyState message="No recipes found. Try another letter or search term." />
+          )}
+        </View>
+      </ParallaxScrollView>
+
+      <RecipeDetailModal
+        visible={recipeDetail.visible}
+        onClose={recipeDetail.close}
+        loading={recipeDetail.loading}
+        recipe={recipeDetail.recipe}
+        isFavorite={recipeDetail.recipe ? isFavorite(recipeDetail.recipe.idMeal) : false}
+        onToggleFavorite={() => {
+          if (recipeDetail.recipe) toggleFavorite(recipeDetail.recipe);
+        }}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  heroImage: {
+    width: "100%",
+    height: "100%",
   },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
+  searchWrapper: {
+    marginBottom: Spacing.lg,
+  },
+  section: {
+    marginBottom: Spacing.xl,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    marginBottom: Spacing.sm,
+  },
+  pillsRow: {
+    marginTop: Spacing.sm,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: Spacing.md,
+  },
+  error: {
+    marginBottom: Spacing.sm,
   },
 });
