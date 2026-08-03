@@ -3,17 +3,20 @@ import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import ParallaxScrollView from "@/components/parallax-scroll-view";
 import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterChip } from "@/components/ui/filter-chip";
 import { LoadingSkeletonGrid } from "@/components/ui/loading-skeleton";
+import { PhotoTile } from "@/components/ui/photo-tile";
 import { PressableScale } from "@/components/ui/pressable-scale";
 import { RecipeCard } from "@/components/ui/recipe-card";
 import { RecipeDetailModal } from "@/components/ui/recipe-detail-modal";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { SearchBar } from "@/components/ui/search-bar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { getFlagUrl } from "@/constants/country-flags";
 import { Radius, Spacing } from "@/constants/theme";
 import { useAppTheme } from "@/contexts/theme-context";
 import { useFavorites } from "@/hooks/use-favorites";
@@ -26,6 +29,7 @@ import {
   filterMealsByArea,
   filterMealsByCategory,
   filterMealsByIngredient,
+  getIngredientImageUrl,
   searchMeals,
   type AreaItem,
   type CategoryItem,
@@ -34,8 +38,17 @@ import {
   type MealSummary,
 } from "@/services/meal-db";
 
+type BrowseTab = "category" | "area" | "ingredient";
+
+const BROWSE_TABS: { value: BrowseTab; label: string }[] = [
+  { value: "category", label: "Categories" },
+  { value: "area", label: "Regions" },
+  { value: "ingredient", label: "Ingredients" },
+];
+
 export default function HomeScreen() {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { favorites, toggleFavorite, isFavorite } = useFavorites();
 
   const [search, setSearch] = useState("");
@@ -49,6 +62,7 @@ export default function HomeScreen() {
   const [selectedIngredient, setSelectedIngredient] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [browseTab, setBrowseTab] = useState<BrowseTab>("category");
   const recipeDetail = useRecipeDetail();
 
   useEffect(() => {
@@ -154,62 +168,64 @@ export default function HomeScreen() {
 
   return (
     <>
-      <ParallaxScrollView
-        headerBackgroundColor={{ light: colors.accentMuted, dark: colors.surfaceElevated }}
-        headerImage={
-          <Image
-            source={{
-              uri:
-                featuredMeal?.strMealThumb ??
-                "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
-            }}
-            style={styles.heroImage}
+      <ThemedView style={styles.container}>
+        <ScrollView
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + Spacing.lg }]}
+        >
+          <ScreenHeader
+            title="GeoYum"
+            subtitle="Discover meals from around the world"
           />
-        }
-      >
-        <ScreenHeader
-          title="GeoYum"
-          subtitle="Discover meals from around the world"
-        />
 
-        {featuredMeal ? (
-          <Animated.View
-            entering={FadeInDown.duration(400)}
-            style={[styles.card, { backgroundColor: colors.primaryMuted }]}
-          >
-            <ThemedText style={[styles.eyebrow, { color: colors.primary }]}>
-              TODAY&apos;S PICK
-            </ThemedText>
-            <View style={styles.heroRow}>
-              <View style={styles.heroCopy}>
-                <ThemedText type="defaultSemiBold" style={styles.recipeTitle}>
-                  {featuredMeal.strMeal}
-                </ThemedText>
-                <ThemedText style={{ color: colors.textMuted }}>
-                  {featuredMeal.strArea} • {featuredMeal.strCategory}
-                </ThemedText>
-              </View>
-              <Pressable
-                onPress={() => toggleFavorite(featuredMeal)}
-                style={[styles.iconButton, { backgroundColor: colors.surface }]}
-              >
-                <Ionicons
-                  name={isFavorite(featuredMeal.idMeal) ? "heart" : "heart-outline"}
-                  size={20}
-                  color={colors.primary}
-                />
-              </Pressable>
-            </View>
-            <PressableScale
-              onPress={() => void recipeDetail.open(featuredMeal.idMeal)}
-              style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+          {featuredMeal ? (
+            <Animated.View
+              entering={FadeInDown.duration(400)}
+              style={[styles.card, { backgroundColor: colors.primaryMuted }]}
             >
-              <ThemedText style={styles.primaryButtonText}>
-                Open recipe
-              </ThemedText>
-            </PressableScale>
-          </Animated.View>
-        ) : null}
+              <View style={styles.pickImageWrapper}>
+                <Image
+                  source={{ uri: featuredMeal.strMealThumb }}
+                  style={styles.pickImage}
+                  contentFit="cover"
+                />
+                <View style={[styles.eyebrowBadge, { backgroundColor: colors.overlay }]}>
+                  <ThemedText style={styles.eyebrow} lightColor="#FFFFFF" darkColor="#FFFFFF">
+                    TODAY&apos;S PICK
+                  </ThemedText>
+                </View>
+              </View>
+              <View style={styles.pickBody}>
+                <View style={styles.heroRow}>
+                  <View style={styles.heroCopy}>
+                    <ThemedText type="defaultSemiBold" style={styles.recipeTitle}>
+                      {featuredMeal.strMeal}
+                    </ThemedText>
+                    <ThemedText style={{ color: colors.textMuted }}>
+                      {featuredMeal.strArea} • {featuredMeal.strCategory}
+                    </ThemedText>
+                  </View>
+                  <Pressable
+                    onPress={() => toggleFavorite(featuredMeal)}
+                    style={[styles.iconButton, { backgroundColor: colors.surface }]}
+                  >
+                    <Ionicons
+                      name={isFavorite(featuredMeal.idMeal) ? "heart" : "heart-outline"}
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </Pressable>
+                </View>
+                <PressableScale
+                  onPress={() => void recipeDetail.open(featuredMeal.idMeal)}
+                  style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+                >
+                  <ThemedText style={styles.primaryButtonText}>
+                    Open recipe
+                  </ThemedText>
+                </PressableScale>
+              </View>
+            </Animated.View>
+          ) : null}
 
         <View style={styles.searchWrapper}>
           <SearchBar
@@ -243,49 +259,49 @@ export default function HomeScreen() {
           <ThemedText type="subtitle" style={styles.sectionTitle}>
             Browse by taste
           </ThemedText>
+          <SegmentedControl options={BROWSE_TABS} value={browseTab} onChange={setBrowseTab} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={styles.pillsRow}
+            style={styles.tileRow}
+            contentContainerStyle={styles.tileRowContent}
           >
-            {categories.map((category) => (
-              <FilterChip
-                key={category.idCategory}
-                label={category.strCategory}
-                selected={selectedCategory === category.strCategory}
-                onPress={() => handleFilter("category", category.strCategory)}
-              />
-            ))}
-          </ScrollView>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.pillsRow}
-          >
-            {areas.slice(0, 10).map((area) => (
-              <FilterChip
-                key={area.strArea}
-                label={area.strArea}
-                selected={selectedArea === area.strArea}
-                onPress={() => handleFilter("area", area.strArea)}
-              />
-            ))}
-          </ScrollView>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.pillsRow}
-          >
-            {ingredients.slice(0, 12).map((ingredient) => (
-              <FilterChip
-                key={ingredient.idIngredient}
-                label={ingredient.strIngredient}
-                selected={selectedIngredient === ingredient.strIngredient}
-                onPress={() =>
-                  handleFilter("ingredient", ingredient.strIngredient)
-                }
-              />
-            ))}
+            {browseTab === "category" &&
+              categories.map((category, index) => (
+                <PhotoTile
+                  key={category.idCategory}
+                  image={category.strCategoryThumb}
+                  label={category.strCategory}
+                  selected={selectedCategory === category.strCategory}
+                  index={index}
+                  onPress={() => handleFilter("category", category.strCategory)}
+                />
+              ))}
+            {browseTab === "area" &&
+              areas.slice(0, 15).map((area, index) => (
+                <PhotoTile
+                  key={area.strArea}
+                  variant="circle"
+                  image={area.strCountry ? getFlagUrl(area.strCountry) : undefined}
+                  label={area.strArea}
+                  selected={selectedArea === area.strArea}
+                  index={index}
+                  onPress={() => handleFilter("area", area.strArea)}
+                />
+              ))}
+            {browseTab === "ingredient" &&
+              ingredients.slice(0, 15).map((ingredient, index) => (
+                <PhotoTile
+                  key={ingredient.idIngredient}
+                  image={getIngredientImageUrl(ingredient.strIngredient)}
+                  label={ingredient.strIngredient}
+                  selected={selectedIngredient === ingredient.strIngredient}
+                  index={index}
+                  onPress={() =>
+                    handleFilter("ingredient", ingredient.strIngredient)
+                  }
+                />
+              ))}
           </ScrollView>
         </View>
 
@@ -317,7 +333,8 @@ export default function HomeScreen() {
             <EmptyState message="Search for a dish or tap a filter to discover something new." />
           )}
         </View>
-      </ParallaxScrollView>
+        </ScrollView>
+      </ThemedView>
 
       <RecipeDetailModal
         visible={recipeDetail.visible}
@@ -335,10 +352,9 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   eyebrow: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,
-    marginBottom: Spacing.xs,
   },
   heroRow: {
     flexDirection: "row",
@@ -350,10 +366,36 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: Spacing.lg,
+    paddingBottom: Spacing.xxl,
+  },
   card: {
     borderRadius: Radius.lg,
-    padding: Spacing.lg,
     marginBottom: Spacing.md,
+    overflow: "hidden",
+  },
+  pickImageWrapper: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+  },
+  pickImage: {
+    width: "100%",
+    height: "100%",
+  },
+  eyebrowBadge: {
+    position: "absolute",
+    top: Spacing.sm,
+    left: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: Radius.pill,
+  },
+  pickBody: {
+    padding: Spacing.lg,
   },
   searchWrapper: {
     marginBottom: Spacing.lg,
@@ -375,12 +417,11 @@ const styles = StyleSheet.create({
     color: "white",
     fontWeight: "700",
   },
-  pillsRow: {
-    marginTop: Spacing.sm,
+  tileRow: {
+    marginTop: Spacing.md,
   },
-  heroImage: {
-    width: "100%",
-    height: "100%",
+  tileRowContent: {
+    paddingRight: Spacing.lg,
   },
   recipeTitle: {
     fontSize: 18,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
@@ -9,9 +10,10 @@ import { useAppTheme } from "@/contexts/theme-context";
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
+  rightAction?: ReactNode;
 }
 
-export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, rightAction }: ScreenHeaderProps) {
   const { colors } = useAppTheme();
 
   return (
@@ -29,7 +31,7 @@ export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
           </ThemedText>
         ) : null}
       </View>
-      <ThemeToggle />
+      {rightAction ?? <ThemeToggle />}
     </Animated.View>
   );
 }

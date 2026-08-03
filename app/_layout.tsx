@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } fro
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider as AppThemeProvider, useAppTheme } from '@/contexts/theme-context';
 
@@ -29,6 +30,7 @@ function RootStack() {
     >
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="region/[area]" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </NavigationThemeProvider>
@@ -37,8 +39,10 @@ function RootStack() {
 
 export default function RootLayout() {
   return (
-    <AppThemeProvider>
-      <RootStack />
-    </AppThemeProvider>
+    <SafeAreaProvider>
+      <AppThemeProvider>
+        <RootStack />
+      </AppThemeProvider>
+    </SafeAreaProvider>
   );
 }

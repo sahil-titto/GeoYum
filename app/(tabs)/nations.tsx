@@ -1,37 +1,41 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 
 import ParallaxScrollView from "@/components/parallax-scroll-view";
 import { ThemedText } from "@/components/themed-text";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterChip } from "@/components/ui/filter-chip";
+import { FlagCard } from "@/components/ui/flag-card";
 import { LoadingSkeletonGrid } from "@/components/ui/loading-skeleton";
-import { RecipeCard } from "@/components/ui/recipe-card";
-import { RecipeDetailModal } from "@/components/ui/recipe-detail-modal";
 import { ScreenHeader } from "@/components/ui/screen-header";
-import { Spacing } from "@/constants/theme";
+import { SearchBar } from "@/components/ui/search-bar";
+import { getFlagUrl } from "@/constants/country-flags";
+import { Radius, Spacing } from "@/constants/theme";
 import { useAppTheme } from "@/contexts/theme-context";
-import { useFavorites } from "@/hooks/use-favorites";
-import { useRecipeDetail } from "@/hooks/use-recipe-detail";
-import {
-  fetchAreas,
-  filterMealsByArea,
-  type AreaItem,
-  type MealSummary,
-} from "@/services/meal-db";
+import { fetchAreas, type AreaItem } from "@/services/meal-db";
 
 export default function NationsScreen() {
   const { colors } = useAppTheme();
-  const { toggleFavorite, isFavorite } = useFavorites();
-  const recipeDetail = useRecipeDetail();
 
   const [areas, setAreas] = useState<AreaItem[]>([]);
-  const [selectedArea, setSelectedArea] = useState("");
-  const [meals, setMeals] = useState<MealSummary[]>([]);
-  const [loadingAreas, setLoadingAreas] = useState(true);
-  const [loadingMeals, setLoadingMeals] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [gridWidth, setGridWidth] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const columns = 3;
+  const cardWidth =
+    gridWidth > 0
+      ? (gridWidth - Spacing.md * (columns - 1)) / columns
+      : undefined;
+
+  function handleGridLayout(event: LayoutChangeEvent) {
+    setGridWidth(event.nativeEvent.layout.width);
+  }
 
   useEffect(() => {
     let isMounted = true;
@@ -43,9 +47,11 @@ export default function NationsScreen() {
         setAreas(data);
       } catch (err) {
         if (!isMounted) return;
-        setError(err instanceof Error ? err.message : "Unable to load regions.");
+        setError(
+          err instanceof Error ? err.message : "Unable to load regions.",
+        );
       } finally {
-        if (isMounted) setLoadingAreas(false);
+        if (isMounted) setLoading(false);
       }
     }
 
@@ -56,105 +62,101 @@ export default function NationsScreen() {
     };
   }, []);
 
-  async function handleAreaPress(area: string) {
-    try {
-      setLoadingMeals(true);
-      setError("");
-      setSelectedArea(area);
-      const regionMeals = await filterMealsByArea(area);
-      setMeals(regionMeals);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to load recipes for this region.",
-      );
-    } finally {
-      setLoadingMeals(false);
-    }
+  function openRegion(area: string, country?: string) {
+    router.push({
+      pathname: "/region/[area]",
+      params: {
+        area: encodeURIComponent(area),
+        country: encodeURIComponent(country ?? ""),
+      },
+    });
   }
 
+  function toggleSearch() {
+    setSearchOpen((open) => {
+      if (open) setSearchQuery("");
+      return !open;
+    });
+  }
+
+  const filteredAreas = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return areas;
+    return areas.filter((area) => area.strArea.toLowerCase().includes(query));
+  }, [areas, searchQuery]);
+
   return (
-    <>
-      <ParallaxScrollView
-        headerBackgroundColor={{ light: colors.accentMuted, dark: colors.surfaceElevated }}
-        headerImage={
-          <Image
-            source={{
-              uri: "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
-            }}
-            style={styles.heroImage}
-          />
-        }
-      >
-        <ScreenHeader title="World Cuisine" subtitle="Tap a region to see its dishes" />
-
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Regions
-          </ThemedText>
-          {loadingAreas ? (
-            <LoadingSkeletonGrid count={4} />
-          ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.pillsRow}
-            >
-              {areas.map((area) => (
-                <FilterChip
-                  key={area.strArea}
-                  label={area.strArea}
-                  selected={selectedArea === area.strArea}
-                  onPress={() => void handleAreaPress(area.strArea)}
-                />
-              ))}
-            </ScrollView>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {selectedArea ? `${selectedArea} recipes` : "Select a region"}
-          </ThemedText>
-          {error ? (
-            <ThemedText style={[styles.error, { color: colors.error }]}>
-              {error}
-            </ThemedText>
-          ) : null}
-          {loadingMeals ? (
-            <LoadingSkeletonGrid />
-          ) : meals.length > 0 ? (
-            <View style={styles.grid}>
-              {meals.map((meal, index) => (
-                <RecipeCard
-                  key={meal.idMeal}
-                  meal={meal}
-                  index={index}
-                  isFavorite={isFavorite(meal.idMeal)}
-                  onToggleFavorite={() => toggleFavorite(meal)}
-                  onPress={() => void recipeDetail.open(meal.idMeal)}
-                />
-              ))}
-            </View>
-          ) : (
-            <EmptyState
-              icon="earth-outline"
-              message="Select a region above to discover its local favourites."
+    <ParallaxScrollView
+      headerBackgroundColor={{ light: colors.accentMuted, dark: colors.surfaceElevated }}
+      headerImage={
+        <Image
+          source={{
+            uri: "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
+          }}
+          style={styles.heroImage}
+        />
+      }
+    >
+      <ScreenHeader
+        title="World Cuisine"
+        subtitle="Tap a flag to explore its signature dishes"
+        rightAction={
+          <Pressable
+            onPress={toggleSearch}
+            style={[styles.searchButton, { backgroundColor: colors.surfaceElevated }]}
+          >
+            <Ionicons
+              name={searchOpen ? "close" : "search"}
+              size={20}
+              color={colors.text}
             />
-          )}
-        </View>
-      </ParallaxScrollView>
-
-      <RecipeDetailModal
-        visible={recipeDetail.visible}
-        onClose={recipeDetail.close}
-        loading={recipeDetail.loading}
-        recipe={recipeDetail.recipe}
-        isFavorite={recipeDetail.recipe ? isFavorite(recipeDetail.recipe.idMeal) : false}
-        onToggleFavorite={() => {
-          if (recipeDetail.recipe) toggleFavorite(recipeDetail.recipe);
-        }}
+          </Pressable>
+        }
       />
-    </>
+
+      {searchOpen ? (
+        <Animated.View
+          entering={FadeInDown.duration(200)}
+          exiting={FadeOutUp.duration(150)}
+          style={styles.searchWrapper}
+        >
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onSubmit={() => {}}
+            placeholder="Search a country or region"
+          />
+        </Animated.View>
+      ) : null}
+
+      {error ? (
+        <ThemedText style={[styles.error, { color: colors.error }]}>
+          {error}
+        </ThemedText>
+      ) : null}
+
+      {loading ? (
+        <LoadingSkeletonGrid count={9} />
+      ) : filteredAreas.length > 0 ? (
+        <View style={styles.grid} onLayout={handleGridLayout}>
+          {filteredAreas.map((area, index) => (
+            <FlagCard
+              key={area.strArea}
+              area={area.strArea}
+              flagUrl={area.strCountry ? getFlagUrl(area.strCountry) : undefined}
+              index={index}
+              width={cardWidth}
+              onPress={() => openRegion(area.strArea, area.strCountry)}
+            />
+          ))}
+        </View>
+      ) : (
+        <EmptyState
+          icon="search-outline"
+          message="No regions match your search."
+        />
+      )}
+    </ParallaxScrollView>
   );
 }
 
@@ -163,20 +165,19 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  section: {
-    marginBottom: Spacing.xl,
+  searchButton: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  sectionTitle: {
-    fontSize: 18,
-    marginBottom: Spacing.sm,
-  },
-  pillsRow: {
-    marginTop: Spacing.sm,
+  searchWrapper: {
+    marginBottom: Spacing.lg,
   },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
     gap: Spacing.md,
   },
   error: {

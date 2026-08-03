@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { useEffect, useRef } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, SlideInDown } from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
 import { PressableScale } from "@/components/ui/pressable-scale";
@@ -27,14 +28,18 @@ export function RecipeDetailModal({
   onToggleFavorite,
 }: RecipeDetailModalProps) {
   const { colors } = useAppTheme();
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    if (visible && recipe) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [visible, recipe]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Animated.View
-          entering={SlideInDown.duration(320)}
-          style={[styles.card, { backgroundColor: colors.background }]}
-        >
+        <View style={[styles.card, { backgroundColor: colors.background }]}>
           <Pressable
             onPress={onClose}
             style={[styles.closeButton, { backgroundColor: colors.surfaceElevated }]}
@@ -47,7 +52,11 @@ export function RecipeDetailModal({
               <ThemedText style={{ textAlign: "center" }}>Loading recipe…</ThemedText>
             </View>
           ) : (
-            <ScrollView contentContainerStyle={styles.content}>
+            <ScrollView
+              ref={scrollRef}
+              style={styles.scroll}
+              contentContainerStyle={styles.content}
+            >
               <Image source={{ uri: recipe.strMealThumb }} style={styles.image} />
               <ThemedText type="title" style={styles.title}>
                 {recipe.strMeal}
@@ -70,11 +79,13 @@ export function RecipeDetailModal({
               </PressableScale>
 
               <ThemedText type="subtitle">Ingredients</ThemedText>
-              <View style={styles.ingredientList}>
+              <Animated.View
+                entering={FadeInDown.duration(300)}
+                style={styles.ingredientList}
+              >
                 {recipe.ingredients.map((ingredient, index) => (
-                  <Animated.View
+                  <View
                     key={`${ingredient.name}-${index}`}
-                    entering={FadeInDown.delay(index * 30).duration(250)}
                     style={[
                       styles.ingredientRow,
                       { backgroundColor: colors.surfaceElevated },
@@ -89,9 +100,9 @@ export function RecipeDetailModal({
                     <ThemedText style={{ color: colors.textMuted, fontSize: 13 }}>
                       {ingredient.measure}
                     </ThemedText>
-                  </Animated.View>
+                  </View>
                 ))}
-              </View>
+              </Animated.View>
 
               <ThemedText type="subtitle">How to make it</ThemedText>
               <ThemedText style={styles.body}>
@@ -100,7 +111,7 @@ export function RecipeDetailModal({
               </ThemedText>
             </ScrollView>
           )}
-        </Animated.View>
+        </View>
       </View>
     </Modal>
   );
@@ -115,7 +126,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
-    minHeight: "85%",
+    height: "85%",
+    overflow: "hidden",
   },
   closeButton: {
     alignSelf: "flex-end",
@@ -124,6 +136,9 @@ const styles = StyleSheet.create({
   },
   loadingWrap: {
     paddingVertical: Spacing.xl,
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
     paddingBottom: Spacing.xxl,

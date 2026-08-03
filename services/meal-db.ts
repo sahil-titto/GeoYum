@@ -24,6 +24,7 @@ export interface CategoryItem {
 
 export interface AreaItem {
   strArea: string;
+  strCountry?: string;
 }
 
 export interface IngredientItem {
@@ -108,7 +109,12 @@ export async function fetchCategories(): Promise<CategoryItem[]> {
 
 export async function fetchAreas(): Promise<AreaItem[]> {
   const data = await getJson<{ meals: AreaItem[] | null }>('/list.php?a=list');
-  return data.meals ?? [];
+  const seen = new Set<string>();
+  return (data.meals ?? []).filter((area) => {
+    if (seen.has(area.strArea)) return false;
+    seen.add(area.strArea);
+    return true;
+  });
 }
 
 export async function fetchIngredients(): Promise<IngredientItem[]> {
@@ -138,4 +144,8 @@ export async function filterMealsByIngredient(ingredient: string): Promise<MealS
   );
 
   return (data.meals ?? []).map(normalizeMeal);
+}
+
+export function getIngredientImageUrl(ingredient: string): string {
+  return `https://www.themealdb.com/images/ingredients/${encodeURIComponent(ingredient)}-small.png`;
 }

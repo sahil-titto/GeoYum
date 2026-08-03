@@ -1,6 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 
 import ParallaxScrollView from "@/components/parallax-scroll-view";
 import { ThemedText } from "@/components/themed-text";
@@ -11,7 +13,7 @@ import { RecipeCard } from "@/components/ui/recipe-card";
 import { RecipeDetailModal } from "@/components/ui/recipe-detail-modal";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { SearchBar } from "@/components/ui/search-bar";
-import { Spacing } from "@/constants/theme";
+import { Radius, Spacing } from "@/constants/theme";
 import { useAppTheme } from "@/contexts/theme-context";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useRecipeDetail } from "@/hooks/use-recipe-detail";
@@ -29,6 +31,7 @@ export default function AlphabeticRecipesScreen() {
   const [results, setResults] = useState<MealSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     void loadRecipes("A");
@@ -67,6 +70,16 @@ export default function AlphabeticRecipesScreen() {
     }
   }
 
+  function toggleSearch() {
+    setSearchOpen((open) => {
+      if (open && search) {
+        setSearch("");
+        void loadRecipes("A");
+      }
+      return !open;
+    });
+  }
+
   return (
     <>
       <ParallaxScrollView
@@ -80,21 +93,39 @@ export default function AlphabeticRecipesScreen() {
           />
         }
       >
-        <ScreenHeader title="A–Z Recipes" subtitle="Browse every dish alphabetically" />
+        <ScreenHeader
+          title="A–Z Recipes"
+          subtitle="Browse every dish alphabetically"
+          rightAction={
+            <Pressable
+              onPress={toggleSearch}
+              style={[styles.searchButton, { backgroundColor: colors.surfaceElevated }]}
+            >
+              <Ionicons
+                name={searchOpen ? "close" : "search"}
+                size={20}
+                color={colors.text}
+              />
+            </Pressable>
+          }
+        />
 
-        <View style={styles.searchWrapper}>
-          <SearchBar
-            value={search}
-            onChangeText={setSearch}
-            onSubmit={handleSearch}
-            placeholder="Search any recipe"
-          />
-        </View>
+        {searchOpen ? (
+          <Animated.View
+            entering={FadeInDown.duration(200)}
+            exiting={FadeOutUp.duration(150)}
+            style={styles.searchWrapper}
+          >
+            <SearchBar
+              value={search}
+              onChangeText={setSearch}
+              onSubmit={handleSearch}
+              placeholder="Search any recipe"
+            />
+          </Animated.View>
+        ) : null}
 
         <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Jump to a letter
-          </ThemedText>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -159,6 +190,13 @@ const styles = StyleSheet.create({
   heroImage: {
     width: "100%",
     height: "100%",
+  },
+  searchButton: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
   searchWrapper: {
     marginBottom: Spacing.lg,
