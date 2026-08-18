@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
@@ -11,11 +10,13 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { LoadingSkeletonGrid } from "@/components/ui/loading-skeleton";
 import { RecipeCard } from "@/components/ui/recipe-card";
 import { RecipeDetailModal } from "@/components/ui/recipe-detail-modal";
+import { RotatingHeroImage } from "@/components/ui/rotating-hero-image";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { SearchBar } from "@/components/ui/search-bar";
 import { Radius, Spacing } from "@/constants/theme";
 import { useAppTheme } from "@/contexts/theme-context";
 import { useFavorites } from "@/hooks/use-favorites";
+import { useHeroImages } from "@/hooks/use-hero-images";
 import { useRecipeDetail } from "@/hooks/use-recipe-detail";
 import { searchMeals, type MealSummary } from "@/services/meal-db";
 
@@ -25,6 +26,7 @@ export default function AlphabeticRecipesScreen() {
   const { colors } = useAppTheme();
   const { toggleFavorite, isFavorite } = useFavorites();
   const recipeDetail = useRecipeDetail();
+  const heroImages = useHeroImages();
 
   const [selectedLetter, setSelectedLetter] = useState("A");
   const [search, setSearch] = useState("");
@@ -84,14 +86,7 @@ export default function AlphabeticRecipesScreen() {
     <>
       <ParallaxScrollView
         headerBackgroundColor={{ light: colors.accentMuted, dark: colors.surfaceElevated }}
-        headerImage={
-          <Image
-            source={{
-              uri: "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
-            }}
-            style={styles.heroImage}
-          />
-        }
+        headerImage={<RotatingHeroImage images={heroImages} style={styles.heroImage} />}
       >
         <ScreenHeader
           title="A–Z Recipes"

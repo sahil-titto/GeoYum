@@ -21,7 +21,7 @@ export function FlagCard({ area, flagUrl, onPress, index = 0, width }: FlagCardP
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(index * 40).duration(350)}
+      entering={FadeInDown.delay(Math.min(index, 10) * 40).duration(350)}
       style={[styles.wrapper, width ? { width } : null]}
     >
       <PressableScale

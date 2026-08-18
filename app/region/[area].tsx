@@ -41,7 +41,7 @@ export default function RegionDetailScreen() {
       try {
         setLoading(true);
         setError("");
-        const data = await filterMealsByArea(areaName);
+        const data = await filterMealsByArea(countryName || areaName);
         if (!isMounted) return;
         setMeals(data);
       } catch (err) {
@@ -61,7 +61,7 @@ export default function RegionDetailScreen() {
     return () => {
       isMounted = false;
     };
-  }, [areaName]);
+  }, [areaName, countryName]);
 
   return (
     <ThemedView style={styles.container}>

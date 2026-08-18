@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
 import { PressableScale } from "@/components/ui/pressable-scale";
@@ -52,11 +52,7 @@ export function RecipeDetailModal({
               <ThemedText style={{ textAlign: "center" }}>Loading recipe…</ThemedText>
             </View>
           ) : (
-            <ScrollView
-              ref={scrollRef}
-              style={styles.scroll}
-              contentContainerStyle={styles.content}
-            >
+            <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
               <Image source={{ uri: recipe.strMealThumb }} style={styles.image} />
               <ThemedText type="title" style={styles.title}>
                 {recipe.strMeal}
@@ -64,51 +60,44 @@ export function RecipeDetailModal({
               <ThemedText style={[styles.meta, { color: colors.textMuted }]}>
                 {recipe.strArea} • {recipe.strCategory}
               </ThemedText>
-              <PressableScale
-                onPress={onToggleFavorite}
-                style={[styles.favoriteButton, { backgroundColor: colors.primary }]}
-              >
-                <Ionicons
-                  name={isFavorite ? "heart" : "heart-outline"}
-                  size={18}
-                  color="#FFFFFF"
-                />
-                <ThemedText style={styles.favoriteButtonText}>
-                  {isFavorite ? "Saved" : "Save recipe"}
-                </ThemedText>
-              </PressableScale>
+              <View style={styles.summaryRow}>
+                <View style={[styles.summaryPill, { backgroundColor: colors.surfaceElevated }]}>
+                  <Ionicons name="list-outline" size={14} color={colors.textMuted} />
+                  <ThemedText style={{ color: colors.textMuted, fontSize: 13 }}>
+                    {recipe.ingredients.length} ingredients
+                  </ThemedText>
+                </View>
+              </View>
 
-              <ThemedText type="subtitle">Ingredients</ThemedText>
-              <Animated.View
-                entering={FadeInDown.duration(300)}
-                style={styles.ingredientList}
-              >
-                {recipe.ingredients.map((ingredient, index) => (
-                  <View
-                    key={`${ingredient.name}-${index}`}
-                    style={[
-                      styles.ingredientRow,
-                      { backgroundColor: colors.surfaceElevated },
-                    ]}
-                  >
-                    <View
-                      style={[styles.ingredientDot, { backgroundColor: colors.accent }]}
-                    />
-                    <ThemedText style={styles.ingredientText}>
-                      {ingredient.name}
-                    </ThemedText>
-                    <ThemedText style={{ color: colors.textMuted, fontSize: 13 }}>
-                      {ingredient.measure}
-                    </ThemedText>
-                  </View>
-                ))}
-              </Animated.View>
+              <View style={styles.actionRow}>
+                <PressableScale
+                  onPress={onToggleFavorite}
+                  style={[styles.favoriteButton, { backgroundColor: colors.surfaceElevated }]}
+                >
+                  <Ionicons
+                    name={isFavorite ? "heart" : "heart-outline"}
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <ThemedText style={[styles.favoriteButtonText, { color: colors.primary }]}>
+                    {isFavorite ? "Saved" : "Save"}
+                  </ThemedText>
+                </PressableScale>
 
-              <ThemedText type="subtitle">How to make it</ThemedText>
-              <ThemedText style={styles.body}>
-                {recipe.strInstructions ||
-                  "Instructions will appear here when available."}
-              </ThemedText>
+                <PressableScale
+                  onPress={() => {
+                    onClose();
+                    router.push({
+                      pathname: "/recipe/[id]",
+                      params: { id: recipe.idMeal },
+                    });
+                  }}
+                  style={[styles.viewRecipeButton, { backgroundColor: colors.primary }]}
+                >
+                  <ThemedText style={styles.viewRecipeButtonText}>View recipe</ThemedText>
+                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                </PressableScale>
+              </View>
             </ScrollView>
           )}
         </View>
@@ -126,8 +115,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
-    height: "85%",
-    overflow: "hidden",
+    maxHeight: "80%",
   },
   closeButton: {
     alignSelf: "flex-end",
@@ -136,9 +124,6 @@ const styles = StyleSheet.create({
   },
   loadingWrap: {
     paddingVertical: Spacing.xl,
-  },
-  scroll: {
-    flex: 1,
   },
   content: {
     paddingBottom: Spacing.xxl,
@@ -156,45 +141,46 @@ const styles = StyleSheet.create({
   meta: {
     marginBottom: Spacing.md,
   },
+  summaryRow: {
+    flexDirection: "row",
+    marginBottom: Spacing.lg,
+  },
+  summaryPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
   favoriteButton: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: Spacing.sm,
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    alignSelf: "flex-start",
-    marginBottom: Spacing.lg,
+    paddingVertical: 12,
   },
   favoriteButtonText: {
-    color: "#FFFFFF",
     fontWeight: "700",
   },
-  body: {
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-    marginTop: Spacing.sm,
-  },
-  ingredientList: {
-    gap: Spacing.xs,
-    marginTop: Spacing.sm,
-    marginBottom: Spacing.lg,
-  },
-  ingredientRow: {
+  viewRecipeButton: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: Spacing.sm,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.pill,
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    justifyContent: "space-between",
+    paddingVertical: 12,
   },
-  ingredientDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  ingredientText: {
-    flex: 1,
+  viewRecipeButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "700",
   },
 });

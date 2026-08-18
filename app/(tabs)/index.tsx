@@ -108,6 +108,14 @@ export default function HomeScreen() {
     );
   }, [selectedCategory, selectedArea, selectedIngredient]);
 
+  const sortedAreas = useMemo(() => {
+    return [...areas].sort((a, b) => {
+      const aIsIndia = a.strCountry === "India" ? 0 : 1;
+      const bIsIndia = b.strCountry === "India" ? 0 : 1;
+      return aIsIndia - bIsIndia;
+    });
+  }, [areas]);
+
   async function handleSearch() {
     if (!search.trim()) {
       setResults([]);
@@ -134,6 +142,7 @@ export default function HomeScreen() {
   async function handleFilter(
     kind: "category" | "area" | "ingredient",
     value: string,
+    queryValue: string = value,
   ) {
     try {
       setLoading(true);
@@ -151,7 +160,7 @@ export default function HomeScreen() {
         setSelectedArea(next);
         setSelectedCategory("");
         setSelectedIngredient("");
-        setResults(next ? await filterMealsByArea(next) : []);
+        setResults(next ? await filterMealsByArea(queryValue) : []);
       } else {
         const next = selectedIngredient === value ? "" : value;
         setSelectedIngredient(next);
@@ -170,7 +179,10 @@ export default function HomeScreen() {
     <>
       <ThemedView style={styles.container}>
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + Spacing.lg }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingTop: insets.top + Spacing.lg },
+          ]}
         >
           <ScreenHeader
             title="GeoYum"
@@ -188,16 +200,28 @@ export default function HomeScreen() {
                   style={styles.pickImage}
                   contentFit="cover"
                 />
-                <View style={[styles.eyebrowBadge, { backgroundColor: colors.overlay }]}>
-                  <ThemedText style={styles.eyebrow} lightColor="#FFFFFF" darkColor="#FFFFFF">
-                    TODAY&apos;S PICK
+                <View
+                  style={[
+                    styles.eyebrowBadge,
+                    { backgroundColor: colors.overlay },
+                  ]}
+                >
+                  <ThemedText
+                    style={styles.eyebrow}
+                    lightColor="#FFFFFF"
+                    darkColor="#FFFFFF"
+                  >
+                    FEATURED
                   </ThemedText>
                 </View>
               </View>
               <View style={styles.pickBody}>
                 <View style={styles.heroRow}>
                   <View style={styles.heroCopy}>
-                    <ThemedText type="defaultSemiBold" style={styles.recipeTitle}>
+                    <ThemedText
+                      type="defaultSemiBold"
+                      style={styles.recipeTitle}
+                    >
                       {featuredMeal.strMeal}
                     </ThemedText>
                     <ThemedText style={{ color: colors.textMuted }}>
@@ -206,10 +230,17 @@ export default function HomeScreen() {
                   </View>
                   <Pressable
                     onPress={() => toggleFavorite(featuredMeal)}
-                    style={[styles.iconButton, { backgroundColor: colors.surface }]}
+                    style={[
+                      styles.iconButton,
+                      { backgroundColor: colors.surface },
+                    ]}
                   >
                     <Ionicons
-                      name={isFavorite(featuredMeal.idMeal) ? "heart" : "heart-outline"}
+                      name={
+                        isFavorite(featuredMeal.idMeal)
+                          ? "heart"
+                          : "heart-outline"
+                      }
                       size={20}
                       color={colors.primary}
                     />
@@ -217,7 +248,10 @@ export default function HomeScreen() {
                 </View>
                 <PressableScale
                   onPress={() => void recipeDetail.open(featuredMeal.idMeal)}
-                  style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+                  style={[
+                    styles.primaryButton,
+                    { backgroundColor: colors.primary },
+                  ]}
                 >
                   <ThemedText style={styles.primaryButtonText}>
                     Open recipe
@@ -227,101 +261,25 @@ export default function HomeScreen() {
             </Animated.View>
           ) : null}
 
-        <View style={styles.searchWrapper}>
-          <SearchBar
-            value={search}
-            onChangeText={setSearch}
-            onSubmit={handleSearch}
-            placeholder="Try: pasta, sushi, curry"
-          />
-        </View>
-
-        {favorites.length > 0 ? (
-          <View style={styles.section}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              Saved recipes
-            </ThemedText>
-            {favorites.map((meal, index) => (
-              <RecipeCard
-                key={meal.idMeal}
-                meal={meal}
-                variant="row"
-                index={index}
-                isFavorite={isFavorite(meal.idMeal)}
-                onToggleFavorite={() => toggleFavorite(meal)}
-                onPress={() => void recipeDetail.open(meal.idMeal)}
-              />
-            ))}
+          <View style={styles.searchWrapper}>
+            <SearchBar
+              value={search}
+              onChangeText={setSearch}
+              onSubmit={handleSearch}
+              placeholder="Try: pasta, sushi, curry"
+            />
           </View>
-        ) : null}
 
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Browse by taste
-          </ThemedText>
-          <SegmentedControl options={BROWSE_TABS} value={browseTab} onChange={setBrowseTab} />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.tileRow}
-            contentContainerStyle={styles.tileRowContent}
-          >
-            {browseTab === "category" &&
-              categories.map((category, index) => (
-                <PhotoTile
-                  key={category.idCategory}
-                  image={category.strCategoryThumb}
-                  label={category.strCategory}
-                  selected={selectedCategory === category.strCategory}
-                  index={index}
-                  onPress={() => handleFilter("category", category.strCategory)}
-                />
-              ))}
-            {browseTab === "area" &&
-              areas.slice(0, 15).map((area, index) => (
-                <PhotoTile
-                  key={area.strArea}
-                  variant="circle"
-                  image={area.strCountry ? getFlagUrl(area.strCountry) : undefined}
-                  label={area.strArea}
-                  selected={selectedArea === area.strArea}
-                  index={index}
-                  onPress={() => handleFilter("area", area.strArea)}
-                />
-              ))}
-            {browseTab === "ingredient" &&
-              ingredients.slice(0, 15).map((ingredient, index) => (
-                <PhotoTile
-                  key={ingredient.idIngredient}
-                  image={getIngredientImageUrl(ingredient.strIngredient)}
-                  label={ingredient.strIngredient}
-                  selected={selectedIngredient === ingredient.strIngredient}
-                  index={index}
-                  onPress={() =>
-                    handleFilter("ingredient", ingredient.strIngredient)
-                  }
-                />
-              ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {activeFilterLabel}
-          </ThemedText>
-          {error ? (
-            <ThemedText style={[styles.error, { color: colors.error }]}>
-              {error}
-            </ThemedText>
-          ) : null}
-          {loading ? (
-            <LoadingSkeletonGrid />
-          ) : results.length > 0 ? (
-            <View style={styles.grid}>
-              {results.map((meal, index) => (
+          {favorites.length > 0 ? (
+            <View style={styles.section}>
+              <ThemedText type="subtitle" style={styles.sectionTitle}>
+                Saved recipes
+              </ThemedText>
+              {favorites.map((meal, index) => (
                 <RecipeCard
                   key={meal.idMeal}
                   meal={meal}
+                  variant="row"
                   index={index}
                   isFavorite={isFavorite(meal.idMeal)}
                   onToggleFavorite={() => toggleFavorite(meal)}
@@ -329,10 +287,102 @@ export default function HomeScreen() {
                 />
               ))}
             </View>
-          ) : (
-            <EmptyState message="Search for a dish or tap a filter to discover something new." />
-          )}
-        </View>
+          ) : null}
+
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              Browse by taste
+            </ThemedText>
+            <SegmentedControl
+              options={BROWSE_TABS}
+              value={browseTab}
+              onChange={setBrowseTab}
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tileRow}
+              contentContainerStyle={styles.tileRowContent}
+            >
+              {browseTab === "category" &&
+                categories.map((category, index) => (
+                  <PhotoTile
+                    key={category.idCategory}
+                    image={category.strCategoryThumb}
+                    label={category.strCategory}
+                    selected={selectedCategory === category.strCategory}
+                    index={index}
+                    onPress={() =>
+                      handleFilter("category", category.strCategory)
+                    }
+                  />
+                ))}
+              {browseTab === "area" &&
+                sortedAreas
+                  .slice(0, 15)
+                  .map((area, index) => (
+                    <PhotoTile
+                      key={area.strArea}
+                      variant="circle"
+                      image={
+                        area.strCountry
+                          ? getFlagUrl(area.strCountry)
+                          : undefined
+                      }
+                      label={area.strArea}
+                      selected={selectedArea === area.strArea}
+                      index={index}
+                      onPress={() =>
+                        handleFilter("area", area.strArea, area.strCountry || area.strArea)
+                      }
+                    />
+                  ))}
+              {browseTab === "ingredient" &&
+                ingredients
+                  .slice(0, 15)
+                  .map((ingredient, index) => (
+                    <PhotoTile
+                      key={ingredient.idIngredient}
+                      image={getIngredientImageUrl(ingredient.strIngredient)}
+                      label={ingredient.strIngredient}
+                      selected={selectedIngredient === ingredient.strIngredient}
+                      index={index}
+                      onPress={() =>
+                        handleFilter("ingredient", ingredient.strIngredient)
+                      }
+                    />
+                  ))}
+            </ScrollView>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {activeFilterLabel}
+            </ThemedText>
+            {error ? (
+              <ThemedText style={[styles.error, { color: colors.error }]}>
+                {error}
+              </ThemedText>
+            ) : null}
+            {loading ? (
+              <LoadingSkeletonGrid />
+            ) : results.length > 0 ? (
+              <View style={styles.grid}>
+                {results.map((meal, index) => (
+                  <RecipeCard
+                    key={meal.idMeal}
+                    meal={meal}
+                    index={index}
+                    isFavorite={isFavorite(meal.idMeal)}
+                    onToggleFavorite={() => toggleFavorite(meal)}
+                    onPress={() => void recipeDetail.open(meal.idMeal)}
+                  />
+                ))}
+              </View>
+            ) : (
+              <EmptyState message="Search for a dish or tap a filter to discover something new." />
+            )}
+          </View>
         </ScrollView>
       </ThemedView>
 
@@ -341,7 +391,9 @@ export default function HomeScreen() {
         onClose={recipeDetail.close}
         loading={recipeDetail.loading}
         recipe={recipeDetail.recipe}
-        isFavorite={recipeDetail.recipe ? isFavorite(recipeDetail.recipe.idMeal) : false}
+        isFavorite={
+          recipeDetail.recipe ? isFavorite(recipeDetail.recipe.idMeal) : false
+        }
         onToggleFavorite={() => {
           if (recipeDetail.recipe) toggleFavorite(recipeDetail.recipe);
         }}
